@@ -11,11 +11,11 @@ export default function ProfileSetup() {
     const user = useStore((s) => s.user)
     const saveProfile = useStore((s) => s.saveProfile)
     const nav = useNavigate()
+    const goBack = useGoBack()
     const edit = !!user?.nickname
     const [nickname, setNickname] = useState(user?.nickname || user?.suggestedName || '')
     const [emoji, setEmoji] = useState(user?.emoji || '😎')
     const [email, setEmail] = useState(user?.email || '')
-    const goBack = useGoBack()
 
     if (!user) return <Navigate to="/" replace />
     if (!user.consentAt) return <Navigate to="/consent" replace />
@@ -41,6 +41,7 @@ export default function ProfileSetup() {
                 {AVATARS.map((a) => (
                     <button
                         key={a}
+                        type="button"
                         onClick={() => setEmoji(a)}
                         className={cx('grid size-12 shrink-0 place-items-center rounded-2xl text-2xl transition', emoji === a ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-white ring-1 ring-slate-200')}
                     >

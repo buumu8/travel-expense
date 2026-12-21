@@ -17,6 +17,7 @@ import Wallets from './pages/Wallets'
 import Settle from './pages/Settle'
 import TripSettings from './pages/TripSettings'
 import Settings from './pages/Settings'
+import { NavTracker } from './hooks/useGoBack'
 
 function RequireUser() {
   const user = useStore((s) => s.user)
@@ -37,6 +38,7 @@ function RequireUser() {
 export default function App() {
   return (
     <div className="relative mx-auto min-h-dvh max-w-md bg-slate-50 shadow-2xl shadow-slate-300/40">
+      <NavTracker />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/consent" element={<Consent />} />
@@ -45,7 +47,7 @@ export default function App() {
           <Route path="/trips" element={<Trips />} />
           <Route path="/trips/new" element={<CreateTrip />} />
           <Route path="/join/:code" element={<JoinTrip />} />
-          <Route path="/me" element={<SettingsSafe />} />
+          <Route path="/me" element={<Settings />} />
           <Route path="/t/:tripId/add" element={<AddExpense />} />
           <Route path="/t/:tripId/e/:expenseId/edit" element={<AddExpense />} />
           <Route path="/t/:tripId" element={<TripLayout />}>
@@ -61,10 +63,4 @@ export default function App() {
       </Routes>
     </div>
   )
-}
-
-/** Wraps Settings (/me) so its back button uses replace, preventing history loops. */
-function SettingsSafe() {
-  const nav = useNavigate()
-  return <Settings onBack={() => nav('/trips', { replace: true })} />
 }

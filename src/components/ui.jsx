@@ -1,25 +1,18 @@
 import { ArrowLeft } from 'lucide-react'
-
 import { LogoMark } from './Logo'
-
 import { useGoBack } from '../hooks/useGoBack'
-
 
 export const cx = (...a) => a.filter(Boolean).join(' ')
 
-
 export function Page({ title, subtitle, back, right, children, className }) {
-
-    const goBackHistory = useGoBack()
-
-    const goBack = () => (typeof back === 'function' ? back() : goBackHistory(back))
-
+    const goBackTo = useGoBack()
+    const goBack = () => (typeof back === 'function' ? back() : goBackTo(back))
     return (
         <div className="flex min-h-dvh flex-col">
             <header className="pt-safe sticky top-0 z-20 bg-slate-50/85 backdrop-blur-md">
                 <div className="flex h-14 items-center gap-1 px-2">
                     {back ? (
-                        <button onClick={goBack} aria-label="ย้อนกลับ" className="grid size-10 place-items-center rounded-full active:bg-slate-200/70">
+                        <button type="button" onClick={goBack} aria-label="ย้อนกลับ" className="grid size-10 place-items-center rounded-full active:bg-slate-200/70">
                             <ArrowLeft className="size-5" />
                         </button>
                     ) : (

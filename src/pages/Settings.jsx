@@ -23,7 +23,7 @@ function Switch({ checked, onChange, label }) {
     )
 }
 
-export default function Settings({ onBack }) {
+export default function Settings() {
     const user = useStore((s) => s.user)
     const trips = useStore((s) => s.trips)
     const acceptConsent = useStore((s) => s.acceptConsent)
@@ -64,7 +64,7 @@ export default function Settings({ onBack }) {
     }
 
     return (
-        <Page title="บัญชีของฉัน" back={onBack || '/trips'}>
+        <Page title="บัญชีของฉัน" back="/trips">
             {/* Profile */}
             <Link to="/profile" className="mt-1 flex items-center gap-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100 active:scale-[0.99]">
                 <span className="grid size-16 place-items-center rounded-full bg-slate-100 text-4xl">{user.emoji}</span>

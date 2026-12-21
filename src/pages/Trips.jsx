@@ -1,63 +1,87 @@
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus, ChevronRight, Ticket } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { AVATARS } from '../config'
-import { Page, Field, inputCls, Button, cx } from '../components/ui'
-import { checkSensitive } from '../lib/privacy'
-import { peekAfter } from '../lib/nav'
+import { Logo } from '../components/Logo'
+import { Card, Button, Empty, Badge, SectionTitle, inputCls } from '../components/ui'
+import { computeBalances } from '../lib/settle'
+import { formatMoney } from '../lib/money'
+import { fmtRange } from '../lib/format'
+import { realMembers } from '../lib/trip'
 
-export default function ProfileSetup() {
+const STATUS = { active: ['green', 'กำลังเที่ยว'], settling: ['amber', 'ตรวจยอด'], locked: ['slate', 'ล็อกแล้ว'] }
+
+export default function Trips() {
     const user = useStore((s) => s.user)
-    const saveProfile = useStore((s) => s.saveProfile)
+    const trips = useStore((s) => s.trips)
     const nav = useNavigate()
-    const edit = !!user?.nickname
-    const [nickname, setNickname] = useState(user?.nickname || user?.suggestedName || '')
-    const [emoji, setEmoji] = useState(user?.emoji || '😎')
-    const [email, setEmail] = useState(user?.email || '')
+    const [code, setCode] = useState('')
 
-    if (!user) return <Navigate to="/" replace />
-    if (!user.consentAt) return <Navigate to="/consent" replace />
-
-    const nick = checkSensitive(nickname)
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-    const valid = nickname.trim().length > 0 && nickname.length <= 20 && !nick.block && emailOk
-
-    const submit = () => {
-        saveProfile({ nickname: nickname.trim(), emoji, email: email.trim() })
-        nav(edit ? '/me' : peekAfter(), { replace: true })
-    }
+    const mine = useMemo(
+        () => Object.values(trips).filter((t) => t.members.some((m) => m.userId === user.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        [trips, user.id],
+    )
 
     return (
-        <Page title={edit ? 'แก้ไขโปรไฟล์' : 'ตั้งค่าโปรไฟล์'} back={edit ? '/me' : undefined} className="pb-10">
-            <div className="mt-4 flex flex-col items-center">
-                <span className="grid size-24 place-items-center rounded-full bg-white text-5xl shadow-sm ring-1 ring-slate-100">{emoji}</span>
-                <p className="mt-3 text-lg font-semibold">{nickname || 'ชื่อเล่นของคุณ'}</p>
+        <div className="min-h-dvh pb-32">
+            <header className="pt-safe flex items-center justify-between px-4 py-3">
+                <Logo />
+                <Link to="/me" aria-label="บัญชีของฉัน" className="grid size-10 place-items-center rounded-full bg-white text-xl ring-1 ring-slate-200">
+                    {user.emoji}
+                </Link>
+            </header>
+
+            <div className="px-4">
+                <h1 className="mt-2 text-2xl font-bold">สวัสดี {user.nickname} 👋</h1>
+                <p className="text-sm text-slate-500">ทริปไหนจะให้น้องกลางช่วยดูวันนี้?</p>
+
+                {mine.length === 0 ? (
+                    <Empty title="ยังไม่มีทริป" text="สร้างทริปแล้วชวนเพื่อนผ่าน LINE หรือเปิดลิงก์เชิญจากเพื่อน" />
+                ) : (
+                    <>
+                        <SectionTitle>ทริปของฉัน</SectionTitle>
+                        <div className="space-y-3">
+                            {mine.map((t) => {
+                                const me = t.members.find((m) => m.userId === user.id)
+                                const bal = computeBalances(t)[me.id] ?? 0
+                                const [tone, label] = STATUS[t.status]
+                                return (
+                                    <Link key={t.id} to={`/t/${t.id}`}>
+                                        <Card className="flex items-center gap-3 active:scale-[0.99]">
+                                            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-50 text-3xl">{t.emoji}</span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <p className="truncate font-semibold">{t.name}</p>
+                                                    <Badge tone={tone}>{label}</Badge>
+                                                </div>
+                                                <p className="text-xs text-slate-500">{fmtRange(t.startDate, t.endDate)} · {realMembers(t).length} คน</p>
+                                                <p className={`mt-1 text-sm font-semibold ${bal > 0 ? 'text-emerald-600' : bal < 0 ? 'text-brand-600' : 'text-slate-400'}`}>
+                                                    {bal > 0 ? `เพื่อนติดคุณ ${formatMoney(bal, 'THB')}` : bal < 0 ? `คุณติด ${formatMoney(-bal, 'THB')}` : 'เคลียร์แล้ว'}
+                                                </p>
+                                            </div>
+                                            <ChevronRight className="size-5 text-slate-300" />
+                                        </Card>
+                                    </Link>
+                                )
+                            })}
+                        </div>
+                    </>
+                )}
+
+                <SectionTitle>มีโค้ดเชิญ?</SectionTitle>
+                <div className="flex gap-2">
+                    <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().trim())} placeholder="เช่น K7P2QX9MNA" />
+                    <Button variant="secondary" disabled={code.length < 6} onClick={() => nav(`/join/${code}`)}>
+                        <Ticket className="size-4" /> เข้า
+                    </Button>
+                </div>
             </div>
 
-            <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4">
-                {AVATARS.map((a) => (
-                    <button
-                        key={a}
-                        onClick={() => setEmoji(a)}
-                        className={cx('grid size-12 shrink-0 place-items-center rounded-2xl text-2xl transition', emoji === a ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-white ring-1 ring-slate-200')}
-                    >
-                        {a}
-                    </button>
-                ))}
+            <div className="pb-safe fixed inset-x-0 bottom-0 mx-auto max-w-md bg-gradient-to-t from-slate-50 via-slate-50 px-4 pt-6">
+                <Button size="lg" className="w-full" onClick={() => nav('/trips/new')}>
+                    <Plus className="size-5" /> สร้างทริปใหม่
+                </Button>
             </div>
-
-            <div className="mt-6 space-y-4">
-                <Field label="ชื่อเล่น" hint="เพื่อนในทริปจะเห็นชื่อนี้ ไม่ต้องใช้ชื่อจริง" error={nick.block ? nick.message : ''}>
-                    <input className={inputCls} value={nickname} maxLength={20} onChange={(e) => setNickname(e.target.value)} placeholder="เช่น เบนซ์" />
-                </Field>
-                <Field label="อีเมล (ช่องทางสำรอง)" hint="ใช้ส่งสรุปเมื่อ LINE ส่งไม่ได้ · ใช้อีเมลแฝงได้ · จะยืนยันด้วยรหัส OTP">
-                    <input className={inputCls} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-                </Field>
-            </div>
-
-            <Button className="mt-8 w-full" size="lg" disabled={!valid} onClick={submit}>
-                {edit ? 'บันทึก' : 'เริ่มใช้งาน'}
-            </Button>
-        </Page>
+        </div>
     )
 }
